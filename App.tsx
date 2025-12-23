@@ -1,38 +1,36 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Modal, Platform, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import HomeScreen from './src/screens/HomeScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
+  const [isSettingsVisible, setIsSettingsVisible] = useState(false);
+
+  const handleNavigateToSettings = () => {
+    setIsSettingsVisible(true);
+  };
+
+  const handleNavigateBack = () => {
+    setIsSettingsVisible(false);
+  };
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <View style={styles.container}>
+        <HomeScreen onNavigateToSettings={handleNavigateToSettings} />
+        <Modal
+          visible={isSettingsVisible}
+          animationType="slide"
+          presentationStyle={Platform.OS === 'ios' ? 'formSheet' : 'fullScreen'}
+          onRequestClose={handleNavigateBack}
+        >
+          <SettingsScreen onNavigateBack={handleNavigateBack} />
+        </Modal>
+      </View>
     </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
   );
 }
 
