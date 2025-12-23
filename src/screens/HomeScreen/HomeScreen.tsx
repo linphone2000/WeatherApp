@@ -1,7 +1,9 @@
 import { lightColors } from '../../constants/colors';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -10,22 +12,26 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { useWeather } from '@/hooks/useWeather';
+import { usePreferences } from '@/hooks/usePreferences';
+import { APIProviderName } from '@/types/weather.types';
 import { styles } from './HomeScreen.styles';
 
-interface HomeScreenProps {
-  onNavigateToSettings: () => void;
-}
-
-export default function HomeScreen({ onNavigateToSettings }: HomeScreenProps) {
+export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
-  const [unit, setUnit] = useState<'C' | 'F'>('C');
-
-  const temperatureCelsius = 32;
-  const temperatureFahrenheit = Math.round((temperatureCelsius * 9) / 5 + 32);
-  const minCelsius = 26;
-  const maxCelsius = 34;
-  const minFahrenheit = Math.round((minCelsius * 9) / 5 + 32);
-  const maxFahrenheit = Math.round((maxCelsius * 9) / 5 + 32);
+  const [showApiDropdown, setShowApiDropdown] = useState(false);
+  const {
+    weather,
+    loading,
+    error,
+    refreshing,
+    unit,
+    fetchByCity,
+    fetchCurrentLocation,
+    handleRefresh,
+    toggleUnit,
+  } = useWeather();
+  const { preferredAPI, setPreferredAPI } = usePreferences();
 
   // Animated values using React Native Animated API
   const temperatureOpacity = useRef(new Animated.Value(1)).current;
@@ -86,28 +92,64 @@ export default function HomeScreen({ onNavigateToSettings }: HomeScreenProps) {
     transform: [{ scale: minMaxScale }],
   };
 
-  const currentTemperature =
-    unit === 'C' ? temperatureCelsius : temperatureFahrenheit;
-  const currentMin = unit === 'C' ? minCelsius : minFahrenheit;
-  const currentMax = unit === 'C' ? maxCelsius : maxFahrenheit;
+  const handleSearch = useCallback(() => {
+    if (searchText.trim()) {
+      fetchByCity(searchText.trim());
+      setSearchText('');
+    }
+  }, [searchText, fetchByCity]);
+
+  const handleLocationPress = useCallback(() => {
+    if (searchText.trim().length === 0) {
+      fetchCurrentLocation();
+      setSearchText('');
+    }
+  }, [searchText, fetchCurrentLocation]);
+
+  const handleApiSelect = useCallback(
+    (api: APIProviderName) => {
+      setPreferredAPI(api);
+      setShowApiDropdown(false);
+    },
+    [setPreferredAPI]
+  );
+
+  const apiProviders: { name: APIProviderName; subtitle: string }[] = [
+    {
+      name: 'OpenWeatherMap',
+      subtitle: 'GLOBAL INDUSTRY FEED',
+    },
+    {
+      name: 'Weatherstack',
+      subtitle: 'REAL-TIME PRECISE METRICS',
+    },
+  ];
+
+  const currentTemperature = weather?.temperature ?? 0;
+  const currentMin = weather?.minTemp ?? null;
+  const currentMax = weather?.maxTemp ?? null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Search */}
+      {/* Search Area */}
       <View style={styles.searchContainer}>
         <View style={styles.searchBar}>
-          <Ionicons
-            name="search-outline"
-            size={20}
-            color={lightColors.text.secondary}
-          />
+          <Ionicons name="search" size={20} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search city..."
             placeholderTextColor={lightColors.text.secondary}
             value={searchText}
             onChangeText={setSearchText}
+            onSubmitEditing={handleSearch}
+            returnKeyType="search"
+            editable={!loading}
           />
+          {searchText.trim().length > 0 && (
+            <TouchableOpacity onPress={handleSearch} disabled={loading}>
+              <Ionicons name="arrow-forward" size={20} color={lightColors.primary} />
+            </TouchableOpacity>
+          )}
         </View>
         <TouchableOpacity
           style={[
@@ -116,17 +158,11 @@ export default function HomeScreen({ onNavigateToSettings }: HomeScreenProps) {
               ? styles.locationButtonInactive
               : styles.locationButtonActive,
           ]}
-          onPress={() => {
-            if (searchText.trim().length === 0) {
-              setSearchText('');
-            }
-          }}
-          disabled={searchText.trim().length > 0}
+          onPress={handleLocationPress}
+          disabled={searchText.trim().length > 0 || loading}
         >
           <Ionicons
-            name={
-              searchText.trim().length > 0 ? 'location-outline' : 'location'
-            }
+            name={searchText.trim().length > 0 ? 'location-outline' : 'location'}
             size={20}
             color={
               searchText.trim().length > 0
@@ -137,20 +173,64 @@ export default function HomeScreen({ onNavigateToSettings }: HomeScreenProps) {
         </TouchableOpacity>
       </View>
 
-      {/* Header */}
+      {/* Header with API Selector */}
       <View style={styles.headerContainer}>
         <View style={styles.headerSpacer} />
-        <TouchableOpacity
-          style={styles.settingsButton}
-          onPress={onNavigateToSettings}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name="settings-outline"
-            size={20}
-            color={lightColors.text.primary}
-          />
-        </TouchableOpacity>
+        <View style={styles.apiSelectorContainer}>
+          <TouchableOpacity
+            style={styles.apiSelectorButton}
+            onPress={() => setShowApiDropdown(!showApiDropdown)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.apiSelectorText}>{preferredAPI}</Text>
+            <Ionicons
+              name={showApiDropdown ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={lightColors.text.secondary}
+            />
+          </TouchableOpacity>
+          {showApiDropdown && (
+            <View style={styles.apiDropdown}>
+              {apiProviders.map((provider) => {
+                const isSelected = preferredAPI === provider.name;
+                return (
+                  <TouchableOpacity
+                    key={provider.name}
+                    style={[
+                      styles.apiDropdownItem,
+                      isSelected && styles.apiDropdownItemSelected,
+                    ]}
+                    onPress={() => handleApiSelect(provider.name)}
+                  >
+                    <View style={styles.apiDropdownItemContent}>
+                      <Text
+                        style={[
+                          styles.apiDropdownItemName,
+                          isSelected && styles.apiDropdownItemNameSelected,
+                        ]}
+                      >
+                        {provider.name}
+                      </Text>
+                      <Text style={styles.apiDropdownItemSubtitle}>
+                        {provider.subtitle}
+                      </Text>
+                    </View>
+                    {isSelected && (
+                      <View style={styles.checkmarkContainer}>
+                        <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+              <View style={styles.failoverBanner}>
+                <Text style={styles.failoverText}>
+                  • AUTOMATIC FAILOVER ENABLED
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Main Content Area */}
@@ -158,52 +238,93 @@ export default function HomeScreen({ onNavigateToSettings }: HomeScreenProps) {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
       >
-        {/* City */}
-        <View style={styles.weatherInfoContainer}>
-          <Text style={styles.cityName}>Yangon</Text>
-          <Text style={styles.weatherCondition}>PARTLY CLOUDY</Text>
-        </View>
+        {loading && !weather && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={lightColors.primary} />
+            <Text style={styles.loadingText}>Loading weather...</Text>
+          </View>
+        )}
 
-        {/* Temperature Container */}
-        <View style={styles.temperatureContainer}>
-          <TouchableOpacity
-            onPress={() => setUnit(unit === 'C' ? 'F' : 'C')}
-            activeOpacity={0.7}
-          >
-            <Animated.View
-              style={[styles.temperatureRow, animatedTemperatureRowStyle]}
+        {error && !loading && (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity
+              onPress={() => {
+                if (searchText.trim()) {
+                  handleSearch();
+                } else {
+                  fetchCurrentLocation();
+                }
+              }}
+              style={styles.retryButton}
             >
-              <Text style={styles.temperature}>{currentTemperature}</Text>
-              <Text style={styles.degreeSymbol}>°</Text>
-              <Text style={styles.unitSymbol}>{unit}</Text>
-            </Animated.View>
-          </TouchableOpacity>
-        </View>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-        {/* Temps */}
-        <View style={styles.minMaxContainer}>
-          <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
-            <Text style={styles.minMaxLabel}>MINIMUM</Text>
-            <Animated.View
-              style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
-            >
-              <Text style={styles.minMaxValue}>{currentMin}</Text>
-              <Text style={styles.minMaxDegreeSymbol}>°</Text>
-              <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
-            </Animated.View>
-          </Animated.View>
-          <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
-            <Text style={styles.minMaxLabel}>MAXIMUM</Text>
-            <Animated.View
-              style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
-            >
-              <Text style={styles.minMaxValue}>{currentMax}</Text>
-              <Text style={styles.minMaxDegreeSymbol}>°</Text>
-              <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
-            </Animated.View>
-          </Animated.View>
-        </View>
+        {weather && (
+          <>
+            {/* City */}
+            <View style={styles.weatherInfoContainer}>
+              <Text style={styles.cityName}>{weather.city}</Text>
+              <Text style={styles.weatherCondition}>
+                {weather.description.toUpperCase()}
+              </Text>
+            </View>
+
+            {/* Temperature Container */}
+            <View style={styles.temperatureContainer}>
+              <TouchableOpacity
+                onPress={toggleUnit}
+                activeOpacity={0.7}
+                disabled={loading}
+              >
+                <Animated.View
+                  style={[styles.temperatureRow, animatedTemperatureRowStyle]}
+                >
+                  <Text style={styles.temperature}>{currentTemperature}</Text>
+                  <Text style={styles.degreeSymbol}>°</Text>
+                  <Text style={styles.unitSymbol}>{unit}</Text>
+                </Animated.View>
+              </TouchableOpacity>
+            </View>
+
+            {/* Temps */}
+            {(currentMin !== null || currentMax !== null) && (
+              <View style={styles.minMaxContainer}>
+                {currentMin !== null && (
+                  <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
+                    <Text style={styles.minMaxLabel}>MINIMUM</Text>
+                    <Animated.View
+                      style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
+                    >
+                      <Text style={styles.minMaxValue}>{currentMin}</Text>
+                      <Text style={styles.minMaxDegreeSymbol}>°</Text>
+                      <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
+                    </Animated.View>
+                  </Animated.View>
+                )}
+                {currentMax !== null && (
+                  <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
+                    <Text style={styles.minMaxLabel}>MAXIMUM</Text>
+                    <Animated.View
+                      style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
+                    >
+                      <Text style={styles.minMaxValue}>{currentMax}</Text>
+                      <Text style={styles.minMaxDegreeSymbol}>°</Text>
+                      <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
+                    </Animated.View>
+                  </Animated.View>
+                )}
+              </View>
+            )}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

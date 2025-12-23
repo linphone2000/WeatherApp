@@ -1,6 +1,6 @@
-import { lightColors } from "../../constants/colors";
-import { getTypographyStyle } from "../../constants/typography";
-import { StyleSheet } from "react-native";
+import { lightColors } from '../../constants/colors';
+import { getTypographyStyle } from '../../constants/typography';
+import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   container: {
@@ -8,28 +8,101 @@ export const styles = StyleSheet.create({
     backgroundColor: lightColors.background,
   },
   headerContainer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 10,
   },
   headerSpacer: {
     flex: 1,
   },
-  settingsButton: {
-    width: 40,
-    height: 40,
+  apiSelectorContainer: {
+    position: 'relative',
+    zIndex: 1000,
+  },
+  apiSelectorButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 12,
     backgroundColor: lightColors.card.background,
-    justifyContent: "center",
-    alignItems: "center",
     borderWidth: 1,
     borderColor: lightColors.border,
   },
-  iconPlaceholder: {
-    width: 20,
-    height: 20,
+  apiSelectorText: {
+    ...getTypographyStyle('sm', 'semibold', 'normal'),
+    color: lightColors.text.primary,
+  },
+  apiDropdown: {
+    position: 'absolute',
+    top: 48,
+    right: 0,
+    minWidth: 280,
+    backgroundColor: lightColors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: lightColors.border,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  apiDropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    backgroundColor: lightColors.background,
+  },
+  apiDropdownItemSelected: {
+    backgroundColor: lightColors.card.background,
+  },
+  apiDropdownItemContent: {
+    flex: 1,
+  },
+  apiDropdownItemName: {
+    ...getTypographyStyle('base', 'semibold', 'normal'),
+    color: lightColors.text.primary,
+    marginBottom: 4,
+  },
+  apiDropdownItemNameSelected: {
+    color: lightColors.primary,
+  },
+  apiDropdownItemSubtitle: {
+    ...getTypographyStyle('xs', 'regular', 'normal'),
+    color: lightColors.text.secondary,
+  },
+  checkmarkContainer: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: lightColors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  failoverBanner: {
+    backgroundColor: lightColors.card.background,
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: lightColors.card.border,
+  },
+  failoverText: {
+    ...getTypographyStyle('sm', 'medium', 'normal'),
+    color: lightColors.primary,
   },
   scrollView: {
     flex: 1,
@@ -38,20 +111,20 @@ export const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingVertical: 64,
-    alignItems: "center",
-    justifyContent: "space-around",
+    alignItems: 'center',
+    justifyContent: 'space-around',
   },
   searchContainer: {
     marginTop: 20,
     paddingHorizontal: 20,
     gap: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: lightColors.background,
     borderRadius: 16,
     borderWidth: 1,
@@ -61,9 +134,12 @@ export const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
+  searchIcon: {
+    color: lightColors.text.secondary,
+  },
   searchInput: {
     flex: 1,
-    ...getTypographyStyle("base", "regular", "normal"),
+    ...getTypographyStyle('base', 'regular', 'normal'),
     color: lightColors.text.primary,
     padding: 0,
     margin: 0,
@@ -72,8 +148,8 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   locationButtonActive: {
     backgroundColor: lightColors.primary,
@@ -81,53 +157,84 @@ export const styles = StyleSheet.create({
   locationButtonInactive: {
     backgroundColor: lightColors.card.background,
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 16,
+    ...getTypographyStyle('base', 'regular', 'normal'),
+    color: lightColors.text.secondary,
+  },
+  errorContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  errorText: {
+    color: lightColors.danger,
+    textAlign: 'center',
+    marginBottom: 8,
+    ...getTypographyStyle('base', 'regular', 'normal'),
+  },
+  retryButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: lightColors.primary,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    ...getTypographyStyle('base', 'semibold', 'normal'),
+  },
   weatherInfoContainer: {
-    alignItems: "center",
+    alignItems: 'center',
   },
   cityName: {
-    ...getTypographyStyle("2xl", "bold", "normal"),
+    ...getTypographyStyle('2xl', 'bold', 'normal'),
     color: lightColors.text.primary,
     marginBottom: 8,
   },
   weatherCondition: {
-    ...getTypographyStyle("lg", "regular", "normal"),
+    ...getTypographyStyle('lg', 'regular', 'normal'),
     color: lightColors.text.secondary,
+    textTransform: 'uppercase',
     letterSpacing: 1,
   },
   temperatureContainer: {
-    alignItems: "center",
+    alignItems: 'center',
     marginBottom: 16,
   },
   temperatureRow: {
-    position: "relative",
-    flexDirection: "row",
-    alignItems: "flex-start",
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 8,
   },
   temperature: {
-    ...getTypographyStyle("7xl", "bold", "normal"),
+    ...getTypographyStyle('7xl', 'bold', 'normal'),
     color: lightColors.text.primary,
     lineHeight: 96,
   },
   degreeSymbol: {
-    ...getTypographyStyle("4xl", "regular", "normal"),
+    ...getTypographyStyle('4xl', 'regular', 'normal'),
     color: lightColors.text.primary,
-    position: "absolute",
+    position: 'absolute',
     top: -8,
     right: -12,
   },
   unitSymbol: {
-    ...getTypographyStyle("4xl", "regular", "normal"),
+    ...getTypographyStyle('4xl', 'regular', 'normal'),
     color: lightColors.text.primary,
-    position: "absolute",
+    position: 'absolute',
     top: -8,
     right: -40,
   },
   minMaxContainer: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 16,
     marginTop: 40,
-    width: "80%",
+    width: '80%',
   },
   minMaxCard: {
     flex: 1,
@@ -136,34 +243,34 @@ export const styles = StyleSheet.create({
     padding: 20,
     borderWidth: 1,
     borderColor: lightColors.card.border,
-    alignItems: "center",
+    alignItems: 'center',
   },
   minMaxLabel: {
-    ...getTypographyStyle("sm", "black", "normal"),
+    ...getTypographyStyle('sm', 'black', 'normal'),
     color: lightColors.text.secondary,
+    textTransform: 'uppercase',
     marginBottom: 8,
   },
   minMaxValueContainer: {
-    position: "relative",
-    alignItems: "center",
+    position: 'relative',
+    alignItems: 'center',
   },
   minMaxValue: {
-    ...getTypographyStyle("2xl", "bold", "normal"),
+    ...getTypographyStyle('2xl', 'bold', 'normal'),
     color: lightColors.text.primary,
   },
   minMaxDegreeSymbol: {
-    ...getTypographyStyle("lg", "regular", "normal"),
+    ...getTypographyStyle('lg', 'regular', 'normal'),
     color: lightColors.text.primary,
-    position: "absolute",
+    position: 'absolute',
     top: -4,
     right: -8,
   },
   minMaxUnitSymbol: {
-    ...getTypographyStyle("lg", "regular", "normal"),
+    ...getTypographyStyle('lg', 'regular', 'normal'),
     color: lightColors.text.primary,
-    position: "absolute",
+    position: 'absolute',
     top: -4,
     right: -20,
   },
 });
-
