@@ -116,14 +116,12 @@ export function useWeather(
 
   // Initial fetch
   useEffect(() => {
-    console.log('Initial effect');
     fetchCurrentLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Refetch when user change api
   useEffect(() => {
-    console.log('Refetch effect');
     if (!preferredAPI) return;
 
     const updateAndRefetch = async () => {

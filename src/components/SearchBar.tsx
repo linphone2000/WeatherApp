@@ -1,5 +1,4 @@
-import { TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { TextInput, TouchableOpacity, View, Text } from 'react-native';
 import { lightColors } from '@/constants/colors';
 import { StyleSheet } from 'react-native';
 import { getTypographyStyle } from '@/constants/typography';
@@ -25,7 +24,6 @@ export const SearchBar = ({
     <View style={styles.searchContainer}>
       <View style={styles.searchBar}>
         {/* Search bar */}
-        <Ionicons name="search" size={20} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search city..."
@@ -38,16 +36,12 @@ export const SearchBar = ({
         />
         {searchText.trim().length > 0 && (
           <TouchableOpacity onPress={onSearch} disabled={loading}>
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color={lightColors.primary}
-            />
+            <Text style={styles.searchIcon}>🔍</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Location Icon */}
+      {/* Location Button */}
       <TouchableOpacity
         style={[
           styles.locationButton,
@@ -58,19 +52,7 @@ export const SearchBar = ({
         onPress={onLocationPress}
         disabled={searchText.trim().length > 0 || loading}
       >
-        <Ionicons
-          name={
-            searchText.trim().length > 0 || currentCity !== null
-              ? 'location-outline'
-              : 'location'
-          }
-          size={20}
-          color={
-            searchText.trim().length > 0 || currentCity !== null
-              ? lightColors.text.secondary
-              : '#FFFFFF'
-          }
-        />
+        <Text style={styles.locationEmoji}>📍</Text>
       </TouchableOpacity>
     </View>
   );
@@ -97,9 +79,6 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
-  searchIcon: {
-    color: lightColors.text.secondary,
-  },
   searchInput: {
     flex: 1,
     ...getTypographyStyle('base', 'regular', 'normal'),
@@ -115,9 +94,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   locationButtonActive: {
-    backgroundColor: lightColors.primary,
+    backgroundColor: lightColors.primary + '40',
   },
   locationButtonInactive: {
-    backgroundColor: lightColors.card.background,
+    backgroundColor: lightColors.background,
+  },
+  locationEmoji: {
+    ...getTypographyStyle('base', 'regular', 'normal'),
+  },
+  searchIcon: {
+    ...getTypographyStyle('base', 'regular', 'normal'),
   },
 });

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { lightColors } from '@/constants/colors';
 import { APIProviderName } from '@/types/weather.types';
 import { StyleSheet } from 'react-native';
@@ -61,7 +60,7 @@ export const ApiDropdown = ({
       {
         rotate: slideAnim.interpolate({
           inputRange: [0, 1],
-          outputRange: ['0deg', '180deg'],
+          outputRange: ['0deg', '90deg'],
         }),
       },
     ],
@@ -104,11 +103,7 @@ export const ApiDropdown = ({
             <Text style={styles.apiSelectorText}>{preferredAPI}</Text>
           )}
           <Animated.View style={chevronStyle}>
-            <Ionicons
-              name="chevron-up"
-              size={16}
-              color={lightColors.text.secondary}
-            />
+            <Text style={styles.chevron}>{'>'}</Text>
           </Animated.View>
         </TouchableOpacity>
 
@@ -142,11 +137,6 @@ export const ApiDropdown = ({
                     {provider.subtitle}
                   </Text>
                 </View>
-                {isSelected && (
-                  <View style={styles.checkmarkContainer}>
-                    <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                  </View>
-                )}
               </TouchableOpacity>
             );
           })}
@@ -154,11 +144,7 @@ export const ApiDropdown = ({
           <View style={styles.divider} />
 
           <View style={styles.fallBackContainer}>
-            <Ionicons
-              name="information-circle"
-              size={16}
-              color={lightColors.primary}
-            />
+            <Text style={styles.infoEmoji}>ℹ️</Text>
             <Text style={styles.fallBackText}>AUTOMATIC FAILOVER ENABLED</Text>
           </View>
         </Animated.View>
@@ -198,6 +184,10 @@ const styles = StyleSheet.create({
     ...getTypographyStyle('sm', 'semibold', 'normal'),
     color: lightColors.text.primary,
   },
+  chevron: {
+    ...getTypographyStyle('sm', 'semibold', 'normal'),
+    color: lightColors.text.secondary,
+  },
   apiDropdown: {
     position: 'absolute',
     top: 48,
@@ -229,6 +219,8 @@ const styles = StyleSheet.create({
   },
   apiDropdownItemSelected: {
     backgroundColor: lightColors.card.background,
+    borderWidth: 1,
+    borderColor: lightColors.primary,
   },
   apiDropdownItemContent: {
     flex: 1,
@@ -262,14 +254,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     backgroundColor: lightColors.border,
   },
-  checkmarkContainer: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: lightColors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   fallBackContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -284,5 +268,8 @@ const styles = StyleSheet.create({
   fallBackText: {
     ...getTypographyStyle('xs', 'medium', 'normal'),
     color: lightColors.primary,
+  },
+  infoEmoji: {
+    ...getTypographyStyle('xs', 'medium', 'normal'),
   },
 });
