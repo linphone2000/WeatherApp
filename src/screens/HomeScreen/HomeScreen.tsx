@@ -12,7 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWeather } from '@/hooks/useWeather';
 import { APIProviderName, TemperatureUnit } from '@/types/weather.types';
 import { AnimatedWeatherContainer } from '@/components/AnimatedWeatherContainer';
-import { SearchAndApiSelector } from '@/components/SearchAndApiSelector';
+import { SearchBar } from '@/components/SearchBar';
+import { ApiDropdown } from '@/components/ApiDropdown';
 import { styles } from './HomeScreen.styles';
 
 export default function HomeScreen() {
@@ -72,17 +73,21 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Search and dropdown */}
-      <SearchAndApiSelector
+      {/* Search bar */}
+      <SearchBar
         searchText={searchText}
         onSearchTextChange={setSearchText}
         onSearch={handleSearch}
         onLocationPress={handleLocationPress}
+        loading={loading}
+        currentCity={currentCity}
+      />
+
+      {/* API Dropdown */}
+      <ApiDropdown
         preferredAPI={preferredAPI}
         actualProvider={actualProvider}
         onApiSelect={handleApiSelect}
-        loading={loading}
-        currentCity={currentCity}
         apiProviders={apiProviders}
       />
 
