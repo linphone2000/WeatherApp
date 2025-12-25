@@ -40,13 +40,13 @@ export function useLocation() {
 
       const coords = await new Promise<LocationCoords>((resolve, reject) => {
         Geolocation.getCurrentPosition(
-          postion =>
+          position =>
             resolve({
-              latitude: postion.coords.latitude,
-              longitude: postion.coords.longitude,
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
             }),
           err => reject(new Error(err.message)),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 },
         );
       });
       setLocation(coords);

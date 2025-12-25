@@ -23,10 +23,6 @@ export default function HomeScreen() {
     useState<APIProviderName>('OpenWeatherMap');
   const [unit, setUnit] = useState<TemperatureUnit>('C');
 
-  const toggleUnit = useCallback(() => {
-    setUnit(prev => (prev === 'C' ? 'F' : 'C'));
-  }, []);
-
   const {
     weather,
     loading,
@@ -38,12 +34,13 @@ export default function HomeScreen() {
     handleRefresh,
   } = useWeather(preferredAPI, unit);
 
-  // Animated values using React Native Animated API
+  // Animated values
   const temperatureOpacity = useRef(new Animated.Value(1)).current;
   const temperatureScale = useRef(new Animated.Value(1)).current;
   const minMaxOpacity = useRef(new Animated.Value(1)).current;
   const minMaxScale = useRef(new Animated.Value(1)).current;
 
+  // Animation
   useEffect(() => {
     console.log('HomeScreen effect');
     // Reset animation values
@@ -132,9 +129,9 @@ export default function HomeScreen() {
     },
   ];
 
-  const currentTemperature = weather?.temperature ?? 0;
-  const currentMin = weather?.minTemp ?? null;
-  const currentMax = weather?.maxTemp ?? null;
+  const toggleUnit = () => {
+    setUnit(prev => (prev === 'C' ? 'F' : 'C'));
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -261,7 +258,7 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
       >
-        {loading && !weather ? (
+        {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={lightColors.primary} />
             <Text style={styles.loadingText}>Loading weather...</Text>
@@ -302,7 +299,7 @@ export default function HomeScreen() {
                 <Animated.View
                   style={[styles.temperatureRow, animatedTemperatureRowStyle]}
                 >
-                  <Text style={styles.temperature}>{currentTemperature}</Text>
+                  <Text style={styles.temperature}>{weather?.temperature}</Text>
                   <Text style={styles.degreeSymbol}>°</Text>
                   <Text style={styles.unitSymbol}>{unit}</Text>
                 </Animated.View>
@@ -310,44 +307,38 @@ export default function HomeScreen() {
             </View>
 
             {/* Temps */}
-            {(weather.minTemp != null || weather.maxTemp != null) && (
-              <View style={styles.minMaxContainer}>
-                {currentMin != null && (
-                  <Animated.View
-                    style={[styles.minMaxCard, animatedMinMaxCardStyle]}
-                  >
-                    <Text style={styles.minMaxLabel}>MINIMUM</Text>
-                    <Animated.View
-                      style={[
-                        styles.minMaxValueContainer,
-                        animatedMinMaxValueStyle,
-                      ]}
-                    >
-                      <Text style={styles.minMaxValue}>{currentMin}</Text>
-                      <Text style={styles.minMaxDegreeSymbol}>°</Text>
-                      <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
-                    </Animated.View>
-                  </Animated.View>
-                )}
-                {currentMax != null && (
-                  <Animated.View
-                    style={[styles.minMaxCard, animatedMinMaxCardStyle]}
-                  >
-                    <Text style={styles.minMaxLabel}>MAXIMUM</Text>
-                    <Animated.View
-                      style={[
-                        styles.minMaxValueContainer,
-                        animatedMinMaxValueStyle,
-                      ]}
-                    >
-                      <Text style={styles.minMaxValue}>{currentMax}</Text>
-                      <Text style={styles.minMaxDegreeSymbol}>°</Text>
-                      <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
-                    </Animated.View>
-                  </Animated.View>
-                )}
-              </View>
-            )}
+            <View style={styles.minMaxContainer}>
+              <Animated.View
+                style={[styles.minMaxCard, animatedMinMaxCardStyle]}
+              >
+                <Text style={styles.minMaxLabel}>MINIMUM</Text>
+                <Animated.View
+                  style={[
+                    styles.minMaxValueContainer,
+                    animatedMinMaxValueStyle,
+                  ]}
+                >
+                  <Text style={styles.minMaxValue}>{weather.minTemp}</Text>
+                  <Text style={styles.minMaxDegreeSymbol}>°</Text>
+                  <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
+                </Animated.View>
+              </Animated.View>
+              <Animated.View
+                style={[styles.minMaxCard, animatedMinMaxCardStyle]}
+              >
+                <Text style={styles.minMaxLabel}>MAXIMUM</Text>
+                <Animated.View
+                  style={[
+                    styles.minMaxValueContainer,
+                    animatedMinMaxValueStyle,
+                  ]}
+                >
+                  <Text style={styles.minMaxValue}>{weather.maxTemp}</Text>
+                  <Text style={styles.minMaxDegreeSymbol}>°</Text>
+                  <Text style={styles.minMaxUnitSymbol}>{unit}</Text>
+                </Animated.View>
+              </Animated.View>
+            </View>
           </>
         ) : null}
       </ScrollView>
