@@ -48,6 +48,9 @@ export function useWeather(
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [currentCity, setCurrentCity] = useState<string | null>(null);
+  const [actualProvider, setActualProvider] = useState<APIProviderName | null>(
+    null,
+  ); // for fallback display
 
   // By coords (pressing location icon)
   const fetchCurrentLocation = async () => {
@@ -55,12 +58,13 @@ export function useWeather(
     setError(null);
     try {
       const coords = await getMyLocation();
-      const data = await weatherService.fetchByLocation(
+      const result = await weatherService.fetchByLocation(
         coords.latitude,
         coords.longitude,
         preferredAPI,
       );
-      setWeather(data);
+      setWeather(result.data);
+      setActualProvider(result.provider as APIProviderName);
       setCurrentCity(null);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -79,8 +83,12 @@ export function useWeather(
     setLoading(true);
     setError(null);
     try {
-      const data = await weatherService.fetchByCity(city.trim(), preferredAPI);
-      setWeather(data);
+      const result = await weatherService.fetchByCity(
+        city.trim(),
+        preferredAPI,
+      );
+      setWeather(result.data);
+      setActualProvider(result.provider as APIProviderName);
       setCurrentCity(city.trim());
     } catch (err) {
       setError(getErrorMessage(err));
@@ -153,6 +161,7 @@ export function useWeather(
     error,
     refreshing,
     currentCity,
+    actualProvider,
     fetchCurrentLocation,
     fetchByCity,
     handleRefresh,

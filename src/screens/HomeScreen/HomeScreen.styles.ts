@@ -1,108 +1,11 @@
-import { lightColors } from '../../constants/colors';
-import { getTypographyStyle } from '../../constants/typography';
+import { lightColors } from '@/constants/colors';
+import { getTypographyStyle } from '@/constants/typography';
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: lightColors.background,
-  },
-  headerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  headerSpacer: {
-    flex: 1,
-  },
-  apiSelectorContainer: {
-    position: 'relative',
-    zIndex: 1000,
-  },
-  apiSelectorButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: lightColors.card.background,
-    borderWidth: 1,
-    borderColor: lightColors.border,
-  },
-  apiSelectorText: {
-    ...getTypographyStyle('sm', 'semibold', 'normal'),
-    color: lightColors.text.primary,
-  },
-  apiDropdown: {
-    position: 'absolute',
-    top: 48,
-    right: 0,
-    minWidth: 280,
-    backgroundColor: lightColors.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: lightColors.border,
-    padding: 12,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  apiDropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    marginBottom: 8,
-    backgroundColor: lightColors.background,
-  },
-  apiDropdownItemSelected: {
-    backgroundColor: lightColors.card.background,
-  },
-  apiDropdownItemContent: {
-    flex: 1,
-  },
-  apiDropdownItemName: {
-    ...getTypographyStyle('base', 'semibold', 'normal'),
-    color: lightColors.text.primary,
-    marginBottom: 4,
-  },
-  apiDropdownItemNameSelected: {
-    color: lightColors.primary,
-  },
-  apiDropdownItemSubtitle: {
-    ...getTypographyStyle('xs', 'regular', 'normal'),
-    color: lightColors.text.secondary,
-  },
-  checkmarkContainer: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: lightColors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  failoverBanner: {
-    backgroundColor: lightColors.card.background,
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: lightColors.card.border,
-  },
-  failoverText: {
-    ...getTypographyStyle('sm', 'medium', 'normal'),
-    color: lightColors.primary,
   },
   scrollView: {
     flex: 1,
@@ -112,72 +15,11 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 64,
     alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  searchContainer: {
-    marginTop: 20,
-    paddingHorizontal: 20,
-    gap: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: lightColors.background,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: lightColors.border,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
-    flex: 1,
-  },
-  searchIcon: {
-    color: lightColors.text.secondary,
-  },
-  searchInput: {
-    flex: 1,
-    ...getTypographyStyle('base', 'regular', 'normal'),
-    color: lightColors.text.primary,
-    padding: 0,
-    margin: 0,
-  },
-  locationButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  locationButtonActive: {
-    backgroundColor: lightColors.primary,
-  },
-  locationButtonInactive: {
-    backgroundColor: lightColors.card.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  refreshingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: lightColors.card.background,
-    borderRadius: 12,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: lightColors.card.border,
-  },
-  refreshingText: {
-    ...getTypographyStyle('sm', 'regular', 'normal'),
-    color: lightColors.text.secondary,
   },
   loadingText: {
     marginTop: 16,
@@ -204,6 +46,11 @@ export const styles = StyleSheet.create({
     color: '#FFFFFF',
     ...getTypographyStyle('base', 'semibold', 'normal'),
   },
+  weatherContainer: {
+    gap: 60,
+    marginVertical: 'auto',
+    alignItems: 'center',
+  },
   weatherInfoContainer: {
     alignItems: 'center',
   },
@@ -220,7 +67,6 @@ export const styles = StyleSheet.create({
   },
   temperatureContainer: {
     alignItems: 'center',
-    marginBottom: 16,
   },
   temperatureRow: {
     position: 'relative',

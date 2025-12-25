@@ -53,9 +53,40 @@ const providers: Provider[] = [
       windSpeed: data.current?.wind_speed,
     }),
   },
+  {
+    name: 'VisualCrossing',
+    getKey: () => Config.VISUALCROSSING_API_KEY,
+    buildLocationUrl: (lat, lon, key) =>
+      `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${lat},${lon}?unitGroup=metric&key=${key}`,
+    buildCityUrl: (city, key) =>
+      `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${encodeURIComponent(
+        city,
+      )}?unitGroup=metric&key=${key}`,
+    parse: data => {
+      const currentConditions =
+        data.currentConditions || data.days?.[0]?.hours?.[0] || data.days?.[0];
+      const today = data.days?.[0];
+
+      return {
+        temperature: Math.round(
+          currentConditions?.temp ?? currentConditions?.tempmax ?? 0,
+        ),
+        city: data.resolvedAddress || data.address || 'Unknown',
+        description:
+          currentConditions?.conditions ||
+          today?.conditions ||
+          data.description ||
+          'Unknown',
+        minTemp: today?.tempmin ? Math.round(today.tempmin) : undefined,
+        maxTemp: today?.tempmax ? Math.round(today.tempmax) : undefined,
+        humidity: currentConditions?.humidity ?? today?.humidity,
+        windSpeed: currentConditions?.windspeed ?? today?.windspeed,
+      };
+    },
+  },
 ];
 
-// if user chose api1, then api2 will be fallback
+// if user chose api1, then api2 and 3 will be fallback
 const getOrder = (preferred?: string) => {
   if (!preferred) return providers;
 
@@ -91,7 +122,7 @@ const fetchByLocation = async (
   lat: number,
   lon: number,
   preferredAPI?: string,
-): Promise<WeatherData> => {
+): Promise<{ data: WeatherData; provider: string }> => {
   const ordered = getOrder(preferredAPI);
   for (const provider of ordered) {
     const key = provider.getKey();
@@ -102,7 +133,7 @@ const fetchByLocation = async (
     try {
       const url = provider.buildLocationUrl(lat, lon, key);
       const raw = await doFetch(url, provider.name);
-      return provider.parse(raw);
+      return { data: provider.parse(raw), provider: provider.name };
     } catch (err) {
       console.warn(
         `${provider.name} failed:`,
@@ -126,7 +157,7 @@ const fetchByLocation = async (
 const fetchByCity = async (
   city: string,
   preferredAPI?: string,
-): Promise<WeatherData> => {
+): Promise<{ data: WeatherData; provider: string }> => {
   const ordered = getOrder(preferredAPI);
   for (const provider of ordered) {
     const key = provider.getKey();
@@ -137,7 +168,7 @@ const fetchByCity = async (
     try {
       const url = provider.buildCityUrl(city, key);
       const raw = await doFetch(url, provider.name);
-      return provider.parse(raw);
+      return { data: provider.parse(raw), provider: provider.name };
     } catch (err) {
       console.warn(
         `${provider.name} failed:`,
