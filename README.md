@@ -74,7 +74,7 @@ I focused on keeping the architecture clean and the app simple.
 - Logic: I moved business logic and API calls into custom hooks (useWeather, useLocation) to keep the UI components simple and reusable.
 - Reliability: I implemented a "fallback" strategy for the APIs as stated. If the preferred weather provider fails, the app automatically switches to the next available one without bothering the user.
 - Performance: I used useCallback to prevent unnecessary re-renders and made sure there were no unnecessary re-renders and duplicate API calls.
-- Polish: Codes are strictly typed with TypeScript.
+- Polish: Codes are strictly typed with TypeScript, passing linters and formatted with prettier.
 
 ## Packages
 
