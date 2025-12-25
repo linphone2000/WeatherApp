@@ -1,7 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import Geolocation from '@react-native-community/geolocation';
 import { Platform, PermissionsAndroid } from 'react-native';
-import { LocationError } from '@/utils/errors';
 
 interface LocationCoords {
   latitude: number;
@@ -13,85 +12,59 @@ export function useLocation() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const requestPermission = useCallback(async (): Promise<boolean> => {
-    try {
-      if (Platform.OS === 'android') {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-          {
-            title: 'Location Permission',
-            message: 'This app needs access to your location to show weather data.',
-            buttonNeutral: 'Ask Me Later',
-            buttonNegative: 'Cancel',
-            buttonPositive: 'OK',
-          }
-        );
-        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-          setError('Location permission denied');
-          return false;
-        }
-      }
-      return true;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to request location permission';
-      setError(message);
-      throw new LocationError(message);
-    }
-  }, []);
+  // Requesting android permission
+  const requestAndroidPermission = async (): Promise<boolean> => {
+    const granted = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+      {
+        title: 'Location Permission',
+        message:
+          'This app needs access to your location to provide weather data.',
+        buttonNeutral: 'Ask Me Later',
+        buttonNegative: 'Cancel',
+        buttonPositive: 'OK',
+      },
+    );
+    return granted === PermissionsAndroid.RESULTS.GRANTED;
+  };
 
-  const getCurrentLocation = useCallback(async (): Promise<LocationCoords> => {
+  // Returns lat long
+  const getMyLocation = async (): Promise<LocationCoords> => {
     setLoading(true);
     setError(null);
 
     try {
-      const hasPermission = await requestPermission();
-      if (!hasPermission) {
-        throw new LocationError('Location permission is required');
+      if (Platform.OS === 'android' && !(await requestAndroidPermission())) {
+        throw new Error('Location permission denied');
       }
 
-      return new Promise<LocationCoords>((resolve, reject) => {
+      const coords = await new Promise<LocationCoords>((resolve, reject) => {
         Geolocation.getCurrentPosition(
-          (position) => {
-            const coords: LocationCoords = {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-            };
-            setLocation(coords);
-            setLoading(false);
-            resolve(coords);
-          },
-          (err) => {
-            const message = err.message || 'Failed to get current location';
-            setError(message);
-            setLoading(false);
-            reject(new LocationError(message));
-          },
-          {
-            enableHighAccuracy: false,
-            timeout: 15000,
-            maximumAge: 10000,
-          }
+          postion =>
+            resolve({
+              latitude: postion.coords.latitude,
+              longitude: postion.coords.longitude,
+            }),
+          err => reject(new Error(err.message)),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
         );
       });
+      setLocation(coords);
+      return coords;
     } catch (err) {
       const message =
-        err instanceof LocationError
-          ? err.message
-          : err instanceof Error
-          ? err.message
-          : 'Failed to get current location';
+        err instanceof Error ? err.message : 'Failed to get location';
       setError(message);
+      throw err instanceof Error ? err : new Error(message);
+    } finally {
       setLoading(false);
-      throw new LocationError(message);
     }
-  }, [requestPermission]);
+  };
 
   return {
     location,
     loading,
     error,
-    requestPermission,
-    getCurrentLocation,
+    getMyLocation,
   };
 }
-

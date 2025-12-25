@@ -1,91 +1,153 @@
-import { WeatherData, WeatherAPIProvider } from '@/types/weather.types';
-import { Storage } from '@/utils/storage';
-import { WeatherError, NetworkError } from '@/utils/errors';
-import { openWeatherMapAPI } from './weatherApis/openWeatherMap';
-import { weatherstackAPI } from './weatherApis/weatherstack';
+import Config from 'react-native-config';
+import { WeatherData } from '@/types/weather.types';
 
-const API_PROVIDERS: WeatherAPIProvider[] = [
-  openWeatherMapAPI,
-  weatherstackAPI,
+type Provider = {
+  name: string;
+  getKey: () => string | undefined;
+  buildLocationUrl: (lat: number, lon: number, key: string) => string;
+  buildCityUrl: (city: string, key: string) => string;
+  parse: (raw: any) => WeatherData;
+};
+
+// List of weather api provider
+const providers: Provider[] = [
+  {
+    name: 'OpenWeatherMap',
+    getKey: () => Config.OPENWEATHER_API_KEY,
+    buildLocationUrl: (lat, lon, key) =>
+      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${key}&units=metric`,
+    buildCityUrl: (city, key) =>
+      `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
+        city,
+      )}&appid=${key}&units=metric`,
+    parse: data => ({
+      temperature: Math.round(data.main.temp),
+      city: data.name,
+      description: data.weather?.[0]?.description ?? 'Unknown',
+      minTemp: Math.round(data.main.temp_min),
+      maxTemp: Math.round(data.main.temp_max),
+      humidity: data.main.humidity,
+      windSpeed: data.wind?.speed,
+    }),
+  },
+  {
+    name: 'Weatherstack',
+    getKey: () => Config.WEATHERSTACK_API_KEY,
+    buildLocationUrl: (lat, lon, key) =>
+      `https://api.weatherstack.com/current?access_key=${key}&query=${lat},${lon}&units=m`,
+    buildCityUrl: (city, key) =>
+      `https://api.weatherstack.com/current?access_key=${key}&query=${encodeURIComponent(
+        city,
+      )}&units=m`,
+    parse: data => ({
+      temperature: Math.round(data.current?.temperature ?? 0),
+      city: data.location?.name ?? 'Unknown',
+      description: data.current?.weather_descriptions?.[0] ?? 'Unknown',
+      minTemp: data.current?.temperature
+        ? Math.round(data.current.temperature - 5)
+        : undefined,
+      maxTemp: data.current?.temperature
+        ? Math.round(data.current.temperature + 5)
+        : undefined,
+      humidity: data.current?.humidity,
+      windSpeed: data.current?.wind_speed,
+    }),
+  },
 ];
 
-export class WeatherService {
-  private async getPreferredAPI(): Promise<WeatherAPIProvider> {
-    const preferred = await Storage.load('preferredAPI');
-    if (preferred) {
-      const provider = API_PROVIDERS.find(p => p.name === preferred);
-      if (provider) return provider;
+// if user chose api1, then api2 will be fallback
+const getOrder = (preferred?: string) => {
+  if (!preferred) return providers;
+
+  // Put choosen one first then others
+  const provider = providers.find(item => item.name === preferred);
+  if (!provider) return providers;
+
+  return [provider, ...providers.filter(x => x.name !== preferred)];
+};
+
+// Fetch
+const doFetch = async (url: string, providerName: string) => {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (res.status === 401)
+        throw new Error(`Invalid API key for ${providerName}`);
+      if (res.status === 404) throw new Error('Location not found');
+      throw new Error(`${providerName} API error: ${res.statusText}`);
     }
-    return API_PROVIDERS[0];
+    const json = await res.json();
+    return json;
+  } catch (err) {
+    if (err instanceof TypeError && err.message.includes('fetch')) {
+      throw new Error('Please check your internet connection');
+    }
+    throw err;
   }
+};
 
-  private async getProviderOrder(): Promise<WeatherAPIProvider[]> {
-    const preferred = await this.getPreferredAPI();
-    const others = API_PROVIDERS.filter(p => p.name !== preferred.name);
-    return [preferred, ...others];
-  }
-
-  async fetchByLocation(lat: number, lon: number): Promise<WeatherData> {
-    const providers = await this.getProviderOrder();
-
-    for (const provider of providers) {
-      try {
-        const data = await provider.fetchByLocation(lat, lon);
-        return data;
-      } catch (error) {
-        if (error instanceof NetworkError) {
-          // If network error, try next
-          console.warn(`${provider.name} network error:`, error.message);
-          continue;
-        }
-        if (error instanceof WeatherError) {
-          // If API error, try next
-          console.warn(`${provider.name} failed:`, error.message);
-          continue;
-        }
-        console.warn(`${provider.name} failed:`, error);
+// Fetch by location (lat, lon)
+const fetchByLocation = async (
+  lat: number,
+  lon: number,
+  preferredAPI?: string,
+): Promise<WeatherData> => {
+  const ordered = getOrder(preferredAPI);
+  for (const provider of ordered) {
+    const key = provider.getKey();
+    if (!key) {
+      console.warn(`${provider.name} API key not configured`);
+      continue;
+    }
+    try {
+      const url = provider.buildLocationUrl(lat, lon, key);
+      const raw = await doFetch(url, provider.name);
+      return provider.parse(raw);
+    } catch (err) {
+      console.warn(
+        `${provider.name} failed:`,
+        err instanceof Error ? err.message : err,
+      );
+      if (
+        err instanceof Error &&
+        err.message.includes('not found') &&
+        provider === ordered[ordered.length - 1]
+      ) {
+        throw err;
       }
     }
-
-    throw new WeatherError('Unable to fetch weather data. All APIs failed. Please try again later.');
   }
+  throw new Error(
+    'Unable to fetch weather data. All providers failed. Please try again later.',
+  );
+};
 
-  async fetchByCity(city: string): Promise<WeatherData> {
-    const providers = await this.getProviderOrder();
-
-    for (const provider of providers) {
-      try {
-        const data = await provider.fetchByCity(city);
-        return data;
-      } catch (error) {
-        if (error instanceof NetworkError) {
-          // If network error, try next
-          console.warn(`${provider.name} network error:`, error.message);
-          continue;
-        }
-        if (error instanceof WeatherError) {
-          // If API error, try next
-          if (error.message.includes('not found') && provider === providers[providers.length - 1]) {
-            throw error;
-          }
-          console.warn(`${provider.name} failed:`, error.message);
-          continue;
-        }
-        console.warn(`${provider.name} failed:`, error);
-      }
+// Fetch by city (Eg: Yangon)
+const fetchByCity = async (
+  city: string,
+  preferredAPI?: string,
+): Promise<WeatherData> => {
+  const ordered = getOrder(preferredAPI);
+  for (const provider of ordered) {
+    const key = provider.getKey();
+    if (!key) {
+      console.warn(`${provider.name} API key not configured`);
+      continue;
     }
-
-    throw new WeatherError('Unable to fetch weather data. All APIs failed. Please try again later.');
+    try {
+      const url = provider.buildCityUrl(city, key);
+      const raw = await doFetch(url, provider.name);
+      return provider.parse(raw);
+    } catch (err) {
+      console.warn(
+        `${provider.name} failed:`,
+        err instanceof Error ? err.message : err,
+      );
+    }
   }
+  throw new Error(
+    'Unable to fetch weather data. All providers failed. Please try again later.',
+  );
+};
 
-  async setPreferredAPI(apiName: string): Promise<void> {
-    await Storage.save('preferredAPI', apiName);
-  }
-
-  getAvailableAPIs(): string[] {
-    return API_PROVIDERS.map(p => p.name);
-  }
-}
-
-export const weatherService = new WeatherService();
-
+export const weatherService = { fetchByLocation, fetchByCity };

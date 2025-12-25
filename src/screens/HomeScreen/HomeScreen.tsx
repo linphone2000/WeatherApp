@@ -13,25 +13,30 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useWeather } from '@/hooks/useWeather';
-import { usePreferences } from '@/hooks/usePreferences';
-import { APIProviderName } from '@/types/weather.types';
+import { APIProviderName, TemperatureUnit } from '@/types/weather.types';
 import { styles } from './HomeScreen.styles';
 
 export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [showApiDropdown, setShowApiDropdown] = useState(false);
+  const [preferredAPI, setPreferredAPI] =
+    useState<APIProviderName>('OpenWeatherMap');
+  const [unit, setUnit] = useState<TemperatureUnit>('C');
+
+  const toggleUnit = useCallback(() => {
+    setUnit(prev => (prev === 'C' ? 'F' : 'C'));
+  }, []);
+
   const {
     weather,
     loading,
     error,
     refreshing,
-    unit,
+    currentCity,
     fetchByCity,
     fetchCurrentLocation,
     handleRefresh,
-    toggleUnit,
-  } = useWeather();
-  const { preferredAPI, setPreferredAPI } = usePreferences();
+  } = useWeather(preferredAPI, unit);
 
   // Animated values using React Native Animated API
   const temperatureOpacity = useRef(new Animated.Value(1)).current;
@@ -40,6 +45,7 @@ export default function HomeScreen() {
   const minMaxScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    console.log('HomeScreen effect');
     // Reset animation values
     temperatureOpacity.setValue(0);
     temperatureScale.setValue(0.8);
@@ -75,6 +81,7 @@ export default function HomeScreen() {
         useNativeDriver: true,
       }),
     ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit]);
 
   const animatedTemperatureRowStyle = {
@@ -111,7 +118,7 @@ export default function HomeScreen() {
       setPreferredAPI(api);
       setShowApiDropdown(false);
     },
-    [setPreferredAPI]
+    [setPreferredAPI],
   );
 
   const apiProviders: { name: APIProviderName; subtitle: string }[] = [
@@ -147,33 +154,45 @@ export default function HomeScreen() {
           />
           {searchText.trim().length > 0 && (
             <TouchableOpacity onPress={handleSearch} disabled={loading}>
-              <Ionicons name="arrow-forward" size={20} color={lightColors.primary} />
+              <Ionicons
+                name="arrow-forward"
+                size={20}
+                color={lightColors.primary}
+              />
             </TouchableOpacity>
           )}
         </View>
         <TouchableOpacity
           style={[
             styles.locationButton,
-            searchText.trim().length > 0
+            searchText.trim().length > 0 || currentCity !== null
               ? styles.locationButtonInactive
               : styles.locationButtonActive,
           ]}
           onPress={handleLocationPress}
           disabled={searchText.trim().length > 0 || loading}
         >
-          <Ionicons
-            name={searchText.trim().length > 0 ? 'location-outline' : 'location'}
-            size={20}
-            color={
-              searchText.trim().length > 0
-                ? lightColors.text.secondary
-                : '#FFFFFF'
-            }
-          />
+          {loading && !searchText.trim().length && currentCity === null ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Ionicons
+              name={
+                searchText.trim().length > 0 || currentCity !== null
+                  ? 'location-outline'
+                  : 'location'
+              }
+              size={20}
+              color={
+                searchText.trim().length > 0 || currentCity !== null
+                  ? lightColors.text.secondary
+                  : '#FFFFFF'
+              }
+            />
+          )}
         </TouchableOpacity>
       </View>
 
-      {/* Header with API Selector */}
+      {/* API Selector */}
       <View style={styles.headerContainer}>
         <View style={styles.headerSpacer} />
         <View style={styles.apiSelectorContainer}>
@@ -191,7 +210,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
           {showApiDropdown && (
             <View style={styles.apiDropdown}>
-              {apiProviders.map((provider) => {
+              {apiProviders.map(provider => {
                 const isSelected = preferredAPI === provider.name;
                 return (
                   <TouchableOpacity
@@ -233,7 +252,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Main Content Area */}
+      {/* Main Weather */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -242,14 +261,12 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
       >
-        {loading && !weather && (
+        {loading && !weather ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={lightColors.primary} />
             <Text style={styles.loadingText}>Loading weather...</Text>
           </View>
-        )}
-
-        {error && !loading && (
+        ) : error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity
@@ -265,9 +282,7 @@ export default function HomeScreen() {
               <Text style={styles.retryButtonText}>Retry</Text>
             </TouchableOpacity>
           </View>
-        )}
-
-        {weather && (
+        ) : weather ? (
           <>
             {/* City */}
             <View style={styles.weatherInfoContainer}>
@@ -295,13 +310,18 @@ export default function HomeScreen() {
             </View>
 
             {/* Temps */}
-            {(currentMin !== null || currentMax !== null) && (
+            {(weather.minTemp != null || weather.maxTemp != null) && (
               <View style={styles.minMaxContainer}>
-                {currentMin !== null && (
-                  <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
+                {currentMin != null && (
+                  <Animated.View
+                    style={[styles.minMaxCard, animatedMinMaxCardStyle]}
+                  >
                     <Text style={styles.minMaxLabel}>MINIMUM</Text>
                     <Animated.View
-                      style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
+                      style={[
+                        styles.minMaxValueContainer,
+                        animatedMinMaxValueStyle,
+                      ]}
                     >
                       <Text style={styles.minMaxValue}>{currentMin}</Text>
                       <Text style={styles.minMaxDegreeSymbol}>°</Text>
@@ -309,11 +329,16 @@ export default function HomeScreen() {
                     </Animated.View>
                   </Animated.View>
                 )}
-                {currentMax !== null && (
-                  <Animated.View style={[styles.minMaxCard, animatedMinMaxCardStyle]}>
+                {currentMax != null && (
+                  <Animated.View
+                    style={[styles.minMaxCard, animatedMinMaxCardStyle]}
+                  >
                     <Text style={styles.minMaxLabel}>MAXIMUM</Text>
                     <Animated.View
-                      style={[styles.minMaxValueContainer, animatedMinMaxValueStyle]}
+                      style={[
+                        styles.minMaxValueContainer,
+                        animatedMinMaxValueStyle,
+                      ]}
                     >
                       <Text style={styles.minMaxValue}>{currentMax}</Text>
                       <Text style={styles.minMaxDegreeSymbol}>°</Text>
@@ -324,7 +349,7 @@ export default function HomeScreen() {
               </View>
             )}
           </>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

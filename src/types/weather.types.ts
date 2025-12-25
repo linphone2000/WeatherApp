@@ -17,4 +17,3 @@ export interface WeatherAPIProvider {
 export type TemperatureUnit = 'C' | 'F';
 
 export type APIProviderName = 'OpenWeatherMap' | 'Weatherstack' | 'Climacell';
-

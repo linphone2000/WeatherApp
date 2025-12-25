@@ -1,47 +1,76 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { weatherService } from '@/services/weatherService';
-import { WeatherData, TemperatureUnit } from '@/types/weather.types';
+import {
+  WeatherData,
+  TemperatureUnit,
+  APIProviderName,
+} from '@/types/weather.types';
 import { useLocation } from './useLocation';
-import { usePreferences } from './usePreferences';
-import { WeatherError, NetworkError, LocationError } from '@/utils/errors';
 
-export function useWeather() {
-  const { location, getCurrentLocation, error: locationError } = useLocation();
-  const { unit, preferredAPI, setUnit } = usePreferences();
+// Temp conversion
+const convertTemp = (temp: number, unit: TemperatureUnit): number => {
+  return unit === 'F' ? Math.round((temp * 9) / 5 + 32) : temp;
+};
+
+// For specific error to display
+const getErrorMessage = (err: unknown): string => {
+  if (err instanceof Error) {
+    const msg = err.message;
+
+    if (
+      msg.includes('Location permission denied') ||
+      msg.includes('location')
+    ) {
+      return 'Location permission denied. Please enable location access or search for a city.';
+    }
+    if (
+      msg.includes('internet') ||
+      msg.includes('network') ||
+      msg.includes('fetch')
+    ) {
+      return 'Please check your internet connection';
+    }
+    if (msg.includes('not found')) {
+      return 'City not found. Please check the spelling and try again.';
+    }
+    return msg;
+  }
+  return 'Failed to fetch weather';
+};
+
+export function useWeather(
+  preferredAPI: APIProviderName,
+  unit: TemperatureUnit,
+) {
+  const { location, getMyLocation } = useLocation();
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [currentCity, setCurrentCity] = useState<string | null>(null);
 
-  const fetchCurrentLocation = useCallback(async () => {
+  // By coords (pressing location icon)
+  const fetchCurrentLocation = async () => {
     setLoading(true);
     setError(null);
     try {
-      const coords = await getCurrentLocation();
-      const data = await weatherService.fetchByLocation(coords.latitude, coords.longitude);
+      const coords = await getMyLocation();
+      const data = await weatherService.fetchByLocation(
+        coords.latitude,
+        coords.longitude,
+        preferredAPI,
+      );
       setWeather(data);
       setCurrentCity(null);
     } catch (err) {
-      let errorMessage = 'Failed to fetch weather';
-      
-      if (err instanceof LocationError) {
-        errorMessage = 'Location permission denied. Please enable location access or search for a city.';
-      } else if (err instanceof NetworkError) {
-        errorMessage = 'Please check your internet connection';
-      } else if (err instanceof WeatherError) {
-        errorMessage = err.message;
-      } else if (err instanceof Error) {
-        errorMessage = err.message;
-      }
-      
-      setError(errorMessage);
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [getCurrentLocation]);
+  };
 
-  const fetchByCity = useCallback(async (city: string) => {
+  // By city (typing in search bar)
+  const fetchByCity = async (city: string) => {
     if (!city.trim()) {
       setError('Please enter a city name');
       return;
@@ -50,31 +79,18 @@ export function useWeather() {
     setLoading(true);
     setError(null);
     try {
-      const data = await weatherService.fetchByCity(city.trim());
+      const data = await weatherService.fetchByCity(city.trim(), preferredAPI);
       setWeather(data);
       setCurrentCity(city.trim());
     } catch (err) {
-      let errorMessage = 'Failed to fetch weather';
-      
-      if (err instanceof NetworkError) {
-        errorMessage = 'Please check your internet connection';
-      } else if (err instanceof WeatherError) {
-        if (err.message.includes('not found')) {
-          errorMessage = 'City not found. Please check the spelling and try again.';
-        } else {
-          errorMessage = err.message;
-        }
-      } else if (err instanceof Error) {
-        errorMessage = err.message;
-      }
-      
-      setError(errorMessage);
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
-  const handleRefresh = useCallback(async () => {
+  // Pull to refresh
+  const handleRefresh = async () => {
     setRefreshing(true);
     setError(null);
     try {
@@ -88,67 +104,57 @@ export function useWeather() {
     } finally {
       setRefreshing(false);
     }
-  }, [currentCity, location, fetchByCity, fetchCurrentLocation]);
+  };
 
-  const toggleUnit = useCallback(() => {
-    const newUnit: TemperatureUnit = unit === 'C' ? 'F' : 'C';
-    setUnit(newUnit);
-  }, [unit, setUnit]);
-
-  // Convert temp
-  const convertedTemperature = useMemo(() => {
-    if (!weather) return null;
-    if (unit === 'F') {
-      return Math.round((weather.temperature * 9) / 5 + 32);
-    }
-    return weather.temperature;
-  }, [weather, unit]);
-
-  const convertedMinTemp = useMemo(() => {
-    if (!weather?.minTemp) return null;
-    if (unit === 'F') {
-      return Math.round((weather.minTemp * 9) / 5 + 32);
-    }
-    return weather.minTemp;
-  }, [weather?.minTemp, unit]);
-
-  const convertedMaxTemp = useMemo(() => {
-    if (!weather?.maxTemp) return null;
-    if (unit === 'F') {
-      return Math.round((weather.maxTemp * 9) / 5 + 32);
-    }
-    return weather.maxTemp;
-  }, [weather?.maxTemp, unit]);
-
-  // Auto-fetch current location on mount
+  // Initial fetch
   useEffect(() => {
+    console.log('Initial effect');
     fetchCurrentLocation();
-  }, [fetchCurrentLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
+  // Refetch when user change api
   useEffect(() => {
-    if (preferredAPI) {
-      weatherService.setPreferredAPI(preferredAPI).catch(console.error);
-    }
+    console.log('Refetch effect');
+    if (!preferredAPI) return;
+
+    const updateAndRefetch = async () => {
+      try {
+        if (weather) {
+          if (currentCity) {
+            await fetchByCity(currentCity);
+          } else if (location) {
+            await fetchCurrentLocation();
+          }
+        }
+      } catch (err) {
+        console.error('Failed to update API preference:', err);
+      }
+    };
+
+    updateAndRefetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferredAPI]);
 
   return {
     weather: weather
       ? {
           ...weather,
-          temperature: convertedTemperature ?? weather.temperature,
-          minTemp: convertedMinTemp ?? weather.minTemp,
-          maxTemp: convertedMaxTemp ?? weather.maxTemp,
+          temperature: convertTemp(weather.temperature, unit),
+          minTemp: weather.minTemp
+            ? convertTemp(weather.minTemp, unit)
+            : undefined,
+          maxTemp: weather.maxTemp
+            ? convertTemp(weather.maxTemp, unit)
+            : undefined,
         }
       : null,
     loading,
-    error: error || locationError,
+    error,
     refreshing,
     currentCity,
-    unit,
     fetchCurrentLocation,
     fetchByCity,
     handleRefresh,
-    toggleUnit,
   };
 }
-

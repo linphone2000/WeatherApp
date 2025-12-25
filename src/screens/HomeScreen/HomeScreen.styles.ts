@@ -162,6 +162,23 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  refreshingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: lightColors.card.background,
+    borderRadius: 12,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: lightColors.card.border,
+  },
+  refreshingText: {
+    ...getTypographyStyle('sm', 'regular', 'normal'),
+    color: lightColors.text.secondary,
+  },
   loadingText: {
     marginTop: 16,
     ...getTypographyStyle('base', 'regular', 'normal'),
